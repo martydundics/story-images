@@ -98,15 +98,14 @@ def make(flyer, ev, bucket, logo=None):
     d = ImageDraw.Draw(bg)
     head, sub, price = copy_for(ev, bucket)
     # Instagram covers roughly the top 250px and bottom 340px of a Story, so text stays inside that.
-    centered(d, 270, head, fit_font(d, head, 120, W - 120), GOLD)
-    centered(d, 420, sub, font(54), "white")
-    f = ImageOps.contain(flyer, (960, 730), Image.LANCZOS)   # contain = never cropped
-    bg.paste(f, ((W - f.width) // 2, 520 + (730 - f.height) // 2))
-    if price:
-        centered(d, 1290, price, font(52), GOLD)
-    centered(d, 1370, "LINK IN BIO FOR TICKETS", font(40), "white")
+    centered(d, 255, head, fit_font(d, head, 112, W - 120), GOLD)
+    centered(d, 372, sub, font(50), "white")
+    f = ImageOps.contain(flyer, (1020, 980), Image.LANCZOS)   # contain = never cropped
+    bg.paste(f, ((W - f.width) // 2, 448 + (980 - f.height) // 2))
+    line = (price + "  ·  " if price else "") + "LINK IN BIO"
+    centered(d, 1452, line, fit_font(d, line, 46, W - 100), GOLD)
     if logo is not None:   # bottom centre, above the strip Instagram covers
-        bg.paste(logo, ((W - logo.width) // 2, 1450), logo)
+        bg.paste(logo, ((W - logo.width) // 2, 1520), logo)
     return bg
 
 def run(events_path, out_dir):
