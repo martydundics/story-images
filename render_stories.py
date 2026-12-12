@@ -18,6 +18,7 @@ FONTS = [
     "/Library/Fonts/Arial Bold.ttf", "C:/Windows/Fonts/arialbd.ttf",
 ]
 BUCKETS = ["d0", "d1", "d2_6", "d7p"]
+LOGO_HEIGHT = 140   # px on the 1920-tall Story
 
 def font(size):
     for p in FONTS:
@@ -63,6 +64,20 @@ def get_flyer(url, cache):
         print("flyer unavailable, using placeholder:", ex)
         return Image.new("RGB", (800, 800), (40, 40, 60))
 
+def get_logo(cache):
+    """Uses logo.png from the repo (next to this script). No logo.png means no logo is drawn."""
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo.png")
+    if not os.path.exists(here):
+        print("No logo.png in the repo, so no logo will be drawn")
+        return None
+    try:
+        img = Image.open(here).convert("RGBA")
+        w = round(img.width * LOGO_HEIGHT / img.height)
+        return img.resize((w, LOGO_HEIGHT), Image.LANCZOS)
+    except Exception as ex:
+        print("logo.png could not be read, continuing without it:", ex)
+        return None
+
 def centered(d, y, s, f, fill):
     box = d.textbbox((0, 0), s, font=f)
     d.text(((W - (box[2] - box[0])) / 2 - box[0], y), s, font=f, fill=fill)
@@ -77,7 +92,7 @@ def fit_font(d, s, start, maxw):
         size -= 4
     return font(30)
 
-def make(flyer, ev, bucket):
+def make(flyer, ev, bucket, logo=None):
     bg = ImageOps.fit(flyer, (W, H)).filter(ImageFilter.GaussianBlur(45))
     bg = Image.blend(bg, Image.new("RGB", (W, H), DARK), 0.7)
     d = ImageDraw.Draw(bg)
@@ -85,24 +100,27 @@ def make(flyer, ev, bucket):
     # Instagram covers roughly the top 250px and bottom 340px of a Story, so text stays inside that.
     centered(d, 270, head, fit_font(d, head, 120, W - 120), GOLD)
     centered(d, 420, sub, font(54), "white")
-    f = ImageOps.contain(flyer, (960, 880), Image.LANCZOS)   # contain = never cropped
-    bg.paste(f, ((W - f.width) // 2, 520 + (880 - f.height) // 2))
+    f = ImageOps.contain(flyer, (960, 730), Image.LANCZOS)   # contain = never cropped
+    bg.paste(f, ((W - f.width) // 2, 520 + (730 - f.height) // 2))
     if price:
-        centered(d, 1450, price, font(52), GOLD)
-    centered(d, 1535, "LINK IN BIO FOR TICKETS", font(40), "white")
+        centered(d, 1290, price, font(52), GOLD)
+    centered(d, 1370, "LINK IN BIO FOR TICKETS", font(40), "white")
+    if logo is not None:   # bottom centre, above the strip Instagram covers
+        bg.paste(logo, ((W - logo.width) // 2, 1450), logo)
     return bg
 
 def run(events_path, out_dir):
     events = json.load(open(events_path))
     img_dir = os.path.join(out_dir, "images"); os.makedirs(img_dir, exist_ok=True)
     cache = os.path.join(out_dir, ".cache"); os.makedirs(cache, exist_ok=True)
+    logo = get_logo(cache)
     now = datetime.now(); n = 0
     for ev in events:
         if datetime.fromisoformat(ev["start"]) < now:
             continue
         flyer = get_flyer(ev["flyer_url"], cache)
         for b in BUCKETS:
-            make(flyer, ev, b).save(os.path.join(img_dir, f"{ev['id']}-{b}.jpg"), quality=88)
+            make(flyer, ev, b, logo).save(os.path.join(img_dir, f"{ev['id']}-{b}.jpg"), quality=88)
             n += 1
     print(f"Rendered {n} story images")
 
